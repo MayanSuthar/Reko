@@ -14,11 +14,11 @@
 [![Nmap NSE](https://img.shields.io/badge/Nmap-NSE%20Script-4A90D9?style=flat-square&logo=nmap)](https://nmap.org/book/nse.html)
 [![Language](https://img.shields.io/badge/Language-Lua%205.1-000080?style=flat-square)](https://www.lua.org/)
 [![License](https://img.shields.io/badge/License-Same%20as%20Nmap-green?style=flat-square)](https://nmap.org/book/man-legal.html)
-[![Services](https://img.shields.io/badge/Services-29%20Modules-red?style=flat-square)](#modules)
+[![Services](https://img.shields.io/badge/Services-28%20Modules-red?style=flat-square)](#modules)
 [![Author](https://img.shields.io/badge/Author-Mayan%20Suthar-blueviolet?style=flat-square)](https://github.com/MayanSuthar)
 [![Institution](https://img.shields.io/badge/SPUPSC-M.Tech%20Cyber%20Security-orange?style=flat-square)](#)
 
-> *One script. 29 services. Prioritised findings. CTF-ready.*
+> *One script. 28 services. Prioritised findings. CTF-ready.*
 
 </div>
 
@@ -26,7 +26,7 @@
 
 ## What is Reko?
 
-**Reko** is a single Nmap NSE script that replaces an entire pentesting toolkit for the enumeration phase. Instead of running 8 separate tools and manually correlating their outputs, you run one command and get a prioritised, scored report across 29 network services in under 5 minutes.
+**Reko** is a single Nmap NSE script that replaces an entire pentesting toolkit for the enumeration phase. Instead of running 8 separate tools and manually correlating their outputs, you run one command and get a prioritised, scored report across 28 network services in under 5 minutes.
 
 It was built to solve three specific problems that every penetration tester faces:
 
@@ -155,21 +155,20 @@ HTTP module includes CTF-specific paths: `/dvwa/`, `/mutillidae/`, `/flag.txt`, 
 | 12 | NetBIOS-NS | 137 | NBSTAT name table, DC identification `<1C>` |
 | 13 | SMB | 139, 445 | SMBv1 detection, **null session share enum**, signing audit |
 | 14 | IMAP | 143 | Banner, CAPABILITY, STARTTLS, AUTH mechs |
-| 15 | SNMP | 161 | 15 community string probes, MIB-II system info |
+| 15 | SNMP | 161 | 15 community string probes, MIB-II system info, interface walk |
 | 16 | LDAP | 389, 3268 | Anonymous bind, Root DSE, user enumeration |
-| 17 | HTTPS | 443 | TLS protocol/cipher audit, certificate analysis |
-| 18 | SMB | 445 | (same as 139) |
-| 19 | Java RMI | 1099, 1100 | JRMI handshake, registry list(), bound objects |
-| 20 | MSSQL | 1433 | TDS PreLogin, version, encryption audit, SA creds |
-| 21 | Oracle TNS | 1521 | Listener version, service/SID enumeration |
-| 22 | NFS | 2049 | Export listing via portmapper, world-accessible mounts |
-| 23 | MySQL | 3306 | Handshake, version, SSL flag, root empty-password |
-| 24 | RDP | 3389 | X.224 CC, NLA check, BlueKeep exposure |
-| 25 | PostgreSQL | 5432 | Startup, **trust auth detection**, MD5/SCRAM audit |
-| 26 | VNC | 5900 | RFB 3.3+3.7 dual handler, no-auth type 1, DES type 2 |
-| 27 | SIP | 5060 | OPTIONS probe, user enumeration via REGISTER |
-| 28 | AJP | 8009 | Connector exposure, **Ghostcat CVE-2020-1938** |
-| 29 | IRC | 6667, 6697 | UnrealIRCd version, **CVE-2010-2075 backdoor probe** |
+| 17 | Java RMI | 1099, 1100 | JRMI handshake, registry list(), bound objects |
+| 18 | MSSQL | 1433 | TDS PreLogin, version, encryption audit, SA creds |
+| 19 | Oracle TNS | 1521 | Listener version, service/SID enumeration |
+| 20 | NFS | 2049 | Export listing via portmapper, world-accessible mounts |
+| 21 | MySQL | 3306 | Handshake, version, SSL flag, root empty-password |
+| 22 | RDP | 3389 | X.224 CC, NLA check, BlueKeep exposure |
+| 23 | PostgreSQL | 5432 | Startup, **trust auth detection**, MD5/SCRAM audit |
+| 24 | VNC | 5900 | RFB 3.3+3.7 dual handler, no-auth type 1, DES type 2 |
+| 25 | SIP | 5060 | OPTIONS probe, user enumeration via REGISTER |
+| 26 | AJP | 8009 | Connector exposure, **Ghostcat CVE-2020-1938** |
+| 27 | IRC | 6667, 6697 | UnrealIRCd version, **CVE-2010-2075 backdoor probe** |
+| 28 | Unknown | (fallback) | Catch-all for unrecognised services |
 
 ---
 
@@ -244,7 +243,7 @@ nmap -sV --script reko.nse --script-args reko.output=json 10.10.10.1 \
 
 | Tool | Services | Prioritisation | Single Command | CVE Lookup | Attack Paths | License |
 |---|---|---|---|---|---|---|
-| **Reko** | **29** | **✅ Scored** | **✅ Yes** | **✅ Built-in** | **✅ Yes** | Free |
+| **Reko** | **28** | **✅ Scored** | **✅ Yes** | **✅ Built-in** | **✅ Yes** | Free |
 | AutoRecon | ~20 | ❌ Raw output | ❌ Multi-tool | ❌ No | ❌ No | Free |
 | Nmap (default NSE) | ~25 | ❌ No scoring | ✅ Yes | ❌ No | ❌ No | Free |
 | Nessus Pro | ~50 | ✅ CVSS | ❌ Setup required | ✅ Yes | ❌ No | Paid |

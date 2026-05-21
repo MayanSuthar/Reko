@@ -27,31 +27,17 @@ jobs:
           sudo apt-get install -y lua5.1 luarocks
           sudo luarocks install luacheck
 
-      - name: Check Lua syntax — all .lua files
+      - name: Check Lua syntax — reko.nse
         run: |
-          echo "Checking Lua syntax in part files..."
-          for f in reko_part*.lua; do
-            echo "  Checking $f ..."
-            luac5.1 -p "$f" && echo "  ✓ $f OK" || { echo "  ✗ $f FAILED"; exit 1; }
-          done
-
-      - name: Check Lua syntax — assembled reko.nse
-        run: |
-          if [ -f reko.nse ]; then
-            echo "Checking reko.nse ..."
-            luac5.1 -p reko.nse && echo "✓ reko.nse OK"
-          else
-            echo "Assembling reko.nse from parts..."
-            cat reko_part1.lua reko_part2.lua reko_part3.lua reko_part4.lua > reko_assembled.nse
-            luac5.1 -p reko_assembled.nse && echo "✓ Assembled script OK"
-          fi
+          echo "Checking reko.nse syntax..."
+          luac5.1 -p reko.nse && echo "✓ reko.nse OK" || { echo "✗ reko.nse FAILED"; exit 1; }
 
       - name: Check local variable count stays under Lua 5.1 limit (200)
         run: |
           python3 - << 'EOF'
           import re, sys
 
-          with open('reko_part1.lua', 'r', errors='replace') as f:
+          with open('reko.nse', 'r', errors='replace') as f:
               content = f.read()
 
           lines = content.splitlines()
@@ -65,7 +51,7 @@ jobs:
               if not in_scope and line.startswith('local '):
                   top_locals += 1
 
-          print(f"Top-level locals in part1: {top_locals} (Lua 5.1 limit: 200)")
+          print(f"Top-level locals in reko.nse: {top_locals} (Lua 5.1 limit: 200)")
           if top_locals >= 200:
               print("ERROR: Too many top-level locals — will fail in NSE!")
               sys.exit(1)
@@ -78,14 +64,8 @@ jobs:
           python3 - << 'EOF'
           import re, sys
 
-          parts = ['reko_part1.lua','reko_part2.lua','reko_part3.lua','reko_part4.lua']
-          content = ''
-          for p in parts:
-              try:
-                  with open(p, 'r', errors='replace') as f:
-                      content += f.read()
-              except FileNotFoundError:
-                  pass
+          with open('reko.nse', 'r', errors='replace') as f:
+              content = f.read()
 
           modules = re.findall(r'register_module\("([^"]+)"', content)
           expected = [

@@ -36,7 +36,6 @@ venv/
 *.egg-info/
 
 # IDE project files
-.vscode/
 .idea/
 *.iml
 *.sublime-project
@@ -51,3 +50,5 @@ logs/
 *.tar.gz
 *.tar.bz2
 *.7z
+config.bat
+node_modules

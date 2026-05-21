@@ -1,0 +1,90 @@
+{
+  "scan_id": "reko-20260521-example",
+  "version": "0.1.0-dev",
+  "target": "192.168.56.101",
+  "timestamp": "2026-05-21T12:00:00Z",
+  "modules_run": ["ftp", "ssh", "http", "smb", "mysql"],
+  "findings": [
+    {
+      "priority": "CRITICAL",
+      "title": "FTP anonymous login granted with write access",
+      "description": "The FTP server allows anonymous login (USER anonymous) and the home directory is writable. An attacker can upload files and potentially gain shell access.",
+      "evidence": {
+        "banner": "vsftpd 2.3.4",
+        "anonymous_login": "granted",
+        "write_access": "granted"
+      },
+      "confidence": 0.99,
+      "impact": 0.85,
+      "score": 0.92,
+      "remediation": "Disable anonymous FTP; restrict write permissions; upgrade vsftpd"
+    },
+    {
+      "priority": "HIGH",
+      "title": "SSH server supports deprecated SSHv1 algorithm",
+      "description": "The SSH server banner indicates support for legacy protocol versions.",
+      "evidence": {
+        "banner": "SSH-2.0-OpenSSH_4.7p1 Debian-8ubuntu1",
+        "weak_kex": ["diffie-hellman-group1-sha1"]
+      },
+      "confidence": 0.95,
+      "impact": 0.55,
+      "score": 0.75,
+      "remediation": "Upgrade OpenSSH; disable diffie-hellman-group1-sha1"
+    },
+    {
+      "priority": "MEDIUM",
+      "title": "HTTP server version disclosed",
+      "description": "The HTTP Server header reveals Apache/2.2.8 (Ubuntu).",
+      "evidence": {
+        "server_header": "Apache/2.2.8 (Ubuntu) PHP/5.2.4-2ubuntu5.10 with Suhosin-Patch"
+      },
+      "confidence": 0.95,
+      "impact": 0.30,
+      "score": 0.63,
+      "remediation": "Configure ServerTokens Prod; remove version from Server header"
+    },
+    {
+      "priority": "CRITICAL",
+      "title": "SMB null session enumerates 4 shares",
+      "description": "The SMB server allows unauthenticated share enumeration via null session.",
+      "evidence": {
+        "shares": ["print$", "tmp", "opt", "IPC$"],
+        "os": "Unix (Samba 3.0.20-Debian)"
+      },
+      "confidence": 0.99,
+      "impact": 0.70,
+      "score": 0.85,
+      "remediation": "Restrict null session access; enforce SMB signing"
+    },
+    {
+      "priority": "CRITICAL",
+      "title": "MySQL empty credential accepted: root",
+      "description": "MySQL accepted login for user 'root' with an empty password.",
+      "evidence": {
+        "username": "root",
+        "password": "[REDACTED]",
+        "note": "Root with no password — default on many Debian/Ubuntu installs"
+      },
+      "confidence": 0.99,
+      "impact": 0.95,
+      "score": 0.97,
+      "remediation": "Set a strong password: ALTER USER 'root'@'localhost' IDENTIFIED BY 'strong_password';"
+    }
+  ],
+  "summary": {
+    "total_findings": 5,
+    "critical": 3,
+    "high": 1,
+    "medium": 1,
+    "low": 0,
+    "info": 0,
+    "attack_paths": [
+      {
+        "title": "PATH 1 - SHELL: MySQL root no password → file write → cron reverse shell",
+        "steps": ["MySQL root login (no password)", "SELECT INTO OUTFILE writes cron job", "Reverse shell triggers within 1 minute"],
+        "risk": "CRITICAL"
+      }
+    ]
+  }
+}

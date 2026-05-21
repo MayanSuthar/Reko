@@ -1,28 +1,5 @@
 -- =============================================================================
--- reko.nse  PART 1 of 4
--- Day 1 core + CVE table + attack path engine + shared helpers + FTP + SSH modules
--- Lines 1-2068 of the complete reko.nse file
---
--- ASSEMBLY INSTRUCTIONS (combine all 4 parts in order):
---   cat reko_part1.lua reko_part2.lua reko_part3.lua reko_part4.lua > reko.nse
---   sudo cp reko.nse /usr/share/nmap/scripts/
---   sudo nmap --script-updatedb
---   nmap -sV --script reko.nse --script-args reko.aggression=1 <target>
--- =============================================================================
-
--- =============================================================================
--- reko.nse  PART 1 of 4
--- Day 1: Core skeleton + constants + CVE table + attack path engine + shared helpers + FTP module + SSH module
--- Lines 1-2057 of the complete reko.nse file
---
--- ASSEMBLY INSTRUCTIONS:
---   Combine all 4 parts in order to form reko.nse:
---   cat reko_part1.lua reko_part2.lua reko_part3.lua reko_part4.lua > reko.nse
---   sudo cp reko.nse /usr/share/nmap/scripts/
---   sudo nmap --script-updatedb
--- =============================================================================
-
--- =============================================================================
+-- reko.nse  –  Automated Active & Passive Network Enumeration Framework
 -- reko.nse  --  Automated Active and Passive Network Enumeration Framework
 -- Assembled from Day 1-8 build files.
 -- Fixed for Lua 5.1 (NSE): each module block wrapped in do...end to stay
@@ -47,7 +24,7 @@
 -- ---------------------------------------------------------------------------
 description = [[
 Reko is a prioritized, modular network enumeration framework built as a single
-Nmap NSE script. It covers 29 services, performs risk-based prioritization of
+Nmap NSE script. It covers 28 services, performs risk-based prioritization of
 findings, and outputs structured JSON / human-readable reports suitable for
 penetration testing triage and post-engagement reporting.
 
@@ -80,6 +57,9 @@ local table    = require "table"
 local math     = require "math"
 local os       = require "os"
 local smb      = require "smb"       -- NSE SMB library (share enumeration)
+local sslcert  = require "sslcert"    -- NSE SSL certificate helper
+local tls      = require "tls"        -- NSE TLS library
+local http_lib = require "http"       -- NSE HTTP library (for HTTPS HSTS check)
 
 -- ---------------------------------------------------------------------------
 -- CONSTANTS
@@ -138,11 +118,8 @@ local SERVICE_BASE_WEIGHT = {
   https        = 0.60,
   ajp          = 0.60,
   imap         = 0.50,
-  imaps        = 0.50,
   pop3         = 0.50,
-  pop3s        = 0.50,
   smtp         = 0.50,
-  smtps        = 0.50,
   ssh          = 0.45,
   dns          = 0.40,
   sip          = 0.38,
@@ -175,8 +152,8 @@ local PORT_SERVICE_MAP = {
   [443]  = { key = "https",        proto = "tcp" },
   [445]  = { key = "smb",          proto = "tcp" },
   [464]  = { key = "kerberos",     proto = "tcp" },
-  [993]  = { key = "imaps",        proto = "tcp" },
-  [995]  = { key = "pop3s",        proto = "tcp" },
+  [993]  = { key = "imap",         proto = "tcp" },
+  [995]  = { key = "pop3",         proto = "tcp" },
   [1099] = { key = "java_rmi",     proto = "tcp" },
   [1100] = { key = "java_rmi",     proto = "tcp" },
   [1433] = { key = "mssql",        proto = "tcp" },
@@ -976,10 +953,6 @@ end)
 --   Paste the two register_module() blocks below into reko.nse, directly
 --   above the final action() function. The Day 1 skeleton already provides
 --   every helper these modules call (register_module, log_*, ctx:add_finding).
---
--- NEW LIBRARY IMPORTS NEEDED (add to the imports block in reko.nse):
---   local comm    = require "comm"
---   local socket  = require "socket"    -- nmap's own socket wrapper
 -- The NSE-native socket used here is nmap.new_socket(), available always.
 -- =============================================================================
 
@@ -1091,6 +1064,11 @@ end
 --- Build a 2-byte little-endian integer string.
 local function u16_le(n)
   return string.char(n%256, math.floor(n/256)%256)
+end
+
+--- Build a 2-byte big-endian integer string.
+local function u16_be(n)
+  return string.char(math.floor(n/256)%256, n%256)
 end
 
 -- Default credential pairs (used by DB modules at aggression >= 1)
@@ -2097,31 +2075,7 @@ end)
 --                                  common record enumeration
 -- =============================================================================
 
-end  -- scope block-- =============================================================================
--- reko.nse  PART 2 of 4
--- SMTP + DNS + HTTP/HTTPS modules
--- Lines 2069-4214 of the complete reko.nse file
---
--- ASSEMBLY INSTRUCTIONS (combine all 4 parts in order):
---   cat reko_part1.lua reko_part2.lua reko_part3.lua reko_part4.lua > reko.nse
---   sudo cp reko.nse /usr/share/nmap/scripts/
---   sudo nmap --script-updatedb
---   nmap -sV --script reko.nse --script-args reko.aggression=1 <target>
--- =============================================================================
-
--- =============================================================================
--- reko.nse  PART 2 of 4
--- Day 2 cont: SMTP + DNS + HTTP/HTTPS modules
--- Lines 2058-5358 of the complete reko.nse file
---
--- ASSEMBLY INSTRUCTIONS:
---   Combine all 4 parts in order to form reko.nse:
---   cat reko_part1.lua reko_part2.lua reko_part3.lua reko_part4.lua > reko.nse
---   sudo cp reko.nse /usr/share/nmap/scripts/
---   sudo nmap --script-updatedb
--- =============================================================================
-
-
+end  -- scope block
 
 -- ── Day 3 modules: SMTP + DNS ────────────────
 do  -- scope block: keeps locals under Lua 5.1's 200-variable limit
@@ -2137,9 +2091,6 @@ do  -- scope block: keeps locals under Lua 5.1's 200-variable limit
 --   trim, icontains) are already defined in reko_day2_ftp_ssh.lua — do NOT
 --   redefine them; just place this file's content after Day 2 in reko.nse.
 --
--- NEW LIBRARY IMPORTS needed in reko.nse imports block:
---   local dns    = require "dns"       -- NSE built-in DNS library
---   local base64 = require "base64"    -- NSE built-in (used for UDP raw packets)
 -- =============================================================================
 
 -- ===========================================================================
@@ -3024,12 +2975,6 @@ do  -- scope block: keeps locals under Lua 5.1's 200-variable limit
 --   Paste this entire file's content into reko.nse ABOVE the action() function,
 --   after the Day 3 blocks. Do NOT redefine helpers already in Day 2
 --   (tcp_connect, sock_readline, sock_send, sock_close, trim, icontains).
---
--- NEW LIBRARY IMPORTS needed in reko.nse imports block:
---   local http   = require "http"      -- NSE built-in HTTP library
---   local tls    = require "tls"       -- NSE built-in TLS library
---   local sslcert= require "sslcert"   -- NSE built-in SSL cert helper
---   local url    = require "url"       -- NSE built-in URL parser
 --
 -- CORRECT FILE STRUCTURE REMINDER:
 -- ┌─────────────────────────────────────────────────────┐
@@ -4194,19 +4139,10 @@ register_module("https", function(ctx)
     end
   end
 
-  -- ---- [P4] HTTPS security headers (re-run HTTP header audit on port 443) --
-  -- The NSE tls library handles the TLS layer; we use the http library
-  -- for the application-level GET over the already-established context.
-  -- We pass port 443 to http_raw_get which will use nmap's TLS socket.
-  -- NOTE: For simplicity we reuse the plain tcp socket here — in a full
-  -- implementation the http library's https:// scheme would be used.
-  -- We flag this check's results only if the HSTS header is specifically absent
-  -- (the most critical HTTPS-specific header).
-  local s_code, s_headers, _, _ = http_raw_get(
-    host_ip, port_num, "/", timeout, ctx.target_host
-  )
-  if s_code and s_headers then
-    local hsts = s_headers["strict-transport-security"]
+  -- ---- [P4] HTTPS security headers (HSTS check via NSE http library) --
+  local hsts_response = http_lib.get(host_obj, port_obj, { path = "/" })
+  if hsts_response and hsts_response.header then
+    local hsts = hsts_response.header["strict-transport-security"]
     if not hsts or hsts == "" then
       ctx:add_finding(
         "HTTPS endpoint missing Strict-Transport-Security (HSTS) header",
@@ -4254,19 +4190,7 @@ end)
 --   → NetBIOS-NS (137)   – name table query, workgroup/domain identification
 -- =============================================================================
 
-end  -- scope block-- =============================================================================
--- reko.nse  PART 3 of 4
--- SMB + Kerberos + NetBIOS + LDAP + SNMP + NTP + RPC modules
--- Lines 4215-6636 of the complete reko.nse file
---
--- ASSEMBLY INSTRUCTIONS (combine all 4 parts in order):
---   cat reko_part1.lua reko_part2.lua reko_part3.lua reko_part4.lua > reko.nse
---   sudo cp reko.nse /usr/share/nmap/scripts/
---   sudo nmap --script-updatedb
---   nmap -sV --script reko.nse --script-args reko.aggression=1 <target>
--- =============================================================================
-
-
+end  -- scope block
 
 -- ── Day 5 modules: SMB + Kerberos + NetBIOS ────────────────
 do  -- scope block: keeps locals under Lua 5.1's 200-variable limit
@@ -4279,12 +4203,6 @@ do  -- scope block: keeps locals under Lua 5.1's 200-variable limit
 --   Paste this entire file ABOVE the action() function, after the Day 4 block.
 --   Helpers already defined in Day 2 are reused directly — do NOT redefine:
 --   tcp_connect, sock_readline, sock_send, sock_close, trim, icontains
---
--- NEW LIBRARY IMPORTS needed in reko.nse imports block:
---   local smb    = require "smb"       -- NSE built-in SMB library
---   local msrpc  = require "msrpc"     -- NSE built-in MS-RPC library
---   local nbtstat= require "netbios"   -- NSE built-in NetBIOS library
---   local asn1   = require "asn1"      -- NSE built-in ASN.1 (for Kerberos)
 --
 -- UPDATED FILE STRUCTURE:
 -- ┌──────────────────────────────────────────────┐
@@ -5433,19 +5351,6 @@ end)
 -- =============================================================================
 
 end  -- scope block
--- =============================================================================
--- reko.nse  PART 3 of 4
--- Day 3: SMB + Kerberos + NetBIOS + LDAP + SNMP + NTP + RPC + all DB modules + NFS
--- Lines 5359-8190 of the complete reko.nse file
---
--- ASSEMBLY INSTRUCTIONS:
---   Combine all 4 parts in order to form reko.nse:
---   cat reko_part1.lua reko_part2.lua reko_part3.lua reko_part4.lua > reko.nse
---   sudo cp reko.nse /usr/share/nmap/scripts/
---   sudo nmap --script-updatedb
--- =============================================================================
-
-
 
 -- ── Day 6 modules: LDAP + SNMP + NTP + RPC ────────────────
 do  -- scope block: keeps locals under Lua 5.1's 200-variable limit
@@ -6139,10 +6044,59 @@ register_module("snmp", function(ctx)
     0.95, 0.45
   )
 
-  -- Active checks skipped here for brevity — interface/process walk
-  -- would follow the same pattern with GETNEXT requests
   if agg >= 1 then
-    log_info(ctx, "snmp", "AGG1: interface/process walk would run here (future iteration)")
+    local OID_IF_DESCR = "\x06\x08\x2b\x06\x01\x02\x01\x02\x02\x01\x02"
+    local oid_if_num = 1
+    local interfaces = {}
+    local walk_safety = 0
+
+    while walk_safety < 32 do
+      walk_safety = walk_safety + 1
+      local next_oid = OID_IF_DESCR .. ber_integer(oid_if_num)
+      local pkt = snmp_build_get_request(valid_community, next_oid, walk_safety + 100)
+      if not pkt then break end
+
+      local udp_sd = nmap.new_socket("udp")
+      udp_sd:set_timeout(math.min(timeout, 3000))
+      local ok, _ = udp_sd:sendto(host_ip, port_num, pkt)
+      if ok then
+        local status, resp = udp_sd:receive()
+        if status and resp and #resp > 10 then
+          local val = snmp_parse_response_value(resp)
+          if val and #val > 0 then
+            table.insert(interfaces, val)
+            oid_if_num = oid_if_num + 1
+          else
+            sock_close(udp_sd)
+            break
+          end
+        else
+          sock_close(udp_sd)
+          break
+        end
+      end
+      sock_close(udp_sd)
+    end
+
+    if #interfaces > 0 then
+      ctx:add_finding(
+        string.format("SNMP interface enumeration: %d interface(s) disclosed", #interfaces),
+        "Using the confirmed community string, the SNMP interface table (ifDescr) "
+        .. "was walked, revealing network interface names. An attacker can use this "
+        .. "to map the network topology and identify VLANs, tunnels, and bridge interfaces.",
+        {
+          community = valid_community,
+          interfaces = table.concat(interfaces, ", "),
+          interface_count = tostring(#interfaces),
+          remediation = "Change the default SNMP community string; restrict SNMP access "
+                        .. "with ACLs; migrate to SNMPv3 with authentication and privacy",
+        },
+        0.95, 0.40
+      )
+      log_info(ctx, "snmp", string.format("Walked %d interfaces: %s", #interfaces, table.concat(interfaces, ", ")))
+    else
+      log_info(ctx, "snmp", "Interface walk returned no results (OID may not be supported)")
+    end
   end
 end)
 
@@ -6422,28 +6376,16 @@ local RPC_PROGRAMS = {
 local function rpc_build_portmap_dump(xid)
   xid = xid or math.random(1, 65535)
 
-  -- RPC call header
-  -- xid(4) + msg_type=CALL(4) + rpcvers=2(4) + prog=100000(4)
-  -- + vers=2(4) + proc=DUMP(4) + credentials(8) + verifier(8)
-  local function u32(n)
-    return string.char(
-      math.floor(n/16777216)%256,
-      math.floor(n/65536)%256,
-      math.floor(n/256)%256,
-      n%256
-    )
-  end
-
-  local header = u32(xid) ..
-    u32(RPC_MSG_CALL) ..      -- CALL
-    u32(RPC_VERS) ..           -- RPC version 2
-    u32(PROG_PORTMAP) ..       -- portmapper program
-    u32(VERS_PORTMAP) ..       -- version 2
-    u32(PROC_DUMP) ..          -- DUMP procedure
+  local header = u32_be(xid) ..
+    u32_be(RPC_MSG_CALL) ..      -- CALL
+    u32_be(RPC_VERS) ..           -- RPC version 2
+    u32_be(PROG_PORTMAP) ..       -- portmapper program
+    u32_be(VERS_PORTMAP) ..       -- version 2
+    u32_be(PROC_DUMP) ..          -- DUMP procedure
     -- AUTH_NULL credentials (flavor=0, length=0)
-    u32(0) .. u32(0) ..
+    u32_be(0) .. u32_be(0) ..
     -- AUTH_NULL verifier (flavor=0, length=0)
-    u32(0) .. u32(0)
+    u32_be(0) .. u32_be(0)
     -- No parameters for DUMP
 
   return header
@@ -6687,19 +6629,7 @@ end)
 --   → NFS (2049)    – export listing, read/write permission check
 -- =============================================================================
 
-end  -- scope block-- =============================================================================
--- reko.nse  PART 4 of 4
--- All DB modules + NFS + RDP + VNC + SIP + AJP + POP3 + IMAP + Java RMI + ident + IRC + Telnet + action()
--- Lines 6637-9775 of the complete reko.nse file
---
--- ASSEMBLY INSTRUCTIONS (combine all 4 parts in order):
---   cat reko_part1.lua reko_part2.lua reko_part3.lua reko_part4.lua > reko.nse
---   sudo cp reko.nse /usr/share/nmap/scripts/
---   sudo nmap --script-updatedb
---   nmap -sV --script reko.nse --script-args reko.aggression=1 <target>
--- =============================================================================
-
-
+end  -- scope block
 
 -- ── Day 7 modules: MSSQL + MySQL + PostgreSQL + Oracle + NFS ────────────────
 do  -- scope block: keeps locals under Lua 5.1's 200-variable limit
@@ -6895,8 +6825,14 @@ local function tds_build_login7(username, password)
     local out = ""
     for i = 1, #s do
       local b = s:byte(i)
-      b = ((b * 16 % 256) + math.floor(b / 16)) ~ 0xA5
-      out = out .. string.char(b)
+      b = (b * 16 % 256) + math.floor(b / 16)
+      local x, m, v = 0, 1, b
+      for _ = 1, 8 do
+        if (v % 2) ~= (math.floor(0xA5 / m) % 2) then x = x + m end
+        v = math.floor(v / 2)
+        m = m * 2
+      end
+      out = out .. string.char(x)
     end
     return out
   end
@@ -7383,14 +7319,11 @@ register_module("mysql", function(ctx)
       login_resp = login_resp .. ch
       if #login_resp >= 64 then break end
     end
-    sock_close(sd2)
-
-    -- Handle both direct OK and old_password auth switch (0xFE)
     local login_ok = mysql_is_ok(login_resp)
     if not login_ok and login_resp and #login_resp >= 5 and login_resp:byte(5) == 0xFE then
-      -- Old auth switch: try sending null byte to complete empty-password auth
       login_ok = mysql_try_empty_password_old_auth(sd2)
     end
+    sock_close(sd2)
     if login_ok then
       ctx:add_finding(
         string.format("MySQL default/empty credential accepted: %s (CRITICAL)", cred[1]),
@@ -7963,20 +7896,10 @@ local PROC_MNT      = 1   -- MOUNTPROC3_MNT
 local function nfs_build_export_rpc(xid)
   xid = xid or math.random(1, 65535)
 
-  local function u32(n)
-    return string.char(
-      math.floor(n/16777216)%256,
-      math.floor(n/65536)%256,
-      math.floor(n/256)%256,
-      n%256
-    )
-  end
-
-  -- RPC CALL header: xid + CALL + rpcvers + prog + vers + proc + auth_null×2
-  local rpc_call = u32(xid) .. u32(0) .. u32(2)
-    .. u32(PROG_MOUNTD) .. u32(VERS_MOUNTD) .. u32(PROC_EXPORT)
-    .. u32(0) .. u32(0)   -- AUTH_NULL credentials
-    .. u32(0) .. u32(0)   -- AUTH_NULL verifier
+  local rpc_call = u32_be(xid) .. u32_be(0) .. u32_be(2)
+    .. u32_be(PROG_MOUNTD) .. u32_be(VERS_MOUNTD) .. u32_be(PROC_EXPORT)
+    .. u32_be(0) .. u32_be(0)   -- AUTH_NULL credentials
+    .. u32_be(0) .. u32_be(0)   -- AUTH_NULL verifier
     -- No parameters for EXPORT
 
   -- TCP RPC record mark (last fragment bit set)
@@ -8038,8 +7961,6 @@ local function nfs_parse_exports(data)
 
     if path_len > 0 then
       table.insert(exports, { path = trim(path), clients = clients })
-      log_info(nil, "nfs", string.format("Export: %s  clients: %s",
-        path, table.concat(clients, ",")))
     end
   end
 
@@ -8059,14 +7980,10 @@ register_module("nfs", function(ctx)
   local pmapper_sd, _ = tcp_connect(host_ip, 111, timeout)
   if pmapper_sd then
     -- Send portmapper GETPORT for mountd (prog=100005, vers=3, proto=TCP=6)
-    local function u32p(n)
-      return string.char(math.floor(n/16777216)%256,math.floor(n/65536)%256,
-                         math.floor(n/256)%256,n%256)
-    end
     local xid = math.random(1,65535)
-    local getport = u32p(xid)..u32p(0)..u32p(2)..u32p(100000)..u32p(2)..u32p(3)
-      ..u32p(0)..u32p(0)..u32p(0)..u32p(0)  -- auth_null x2
-      ..u32p(100005)..u32p(3)..u32p(6)..u32p(0)  -- prog,vers,proto,port
+    local getport = u32_be(xid)..u32_be(0)..u32_be(2)..u32_be(100000)..u32_be(2)..u32_be(3)
+      ..u32_be(0)..u32_be(0)..u32_be(0)..u32_be(0)  -- auth_null x2
+      ..u32_be(100005)..u32_be(3)..u32_be(6)..u32_be(0)  -- prog,vers,proto,port
     local len = #getport
     local rm = string.char(0x80+math.floor(len/16777216)%128,
       math.floor(len/65536)%256,math.floor(len/256)%256,len%256)
@@ -8179,20 +8096,14 @@ register_module("nfs", function(ctx)
     local target_export = exports[1].path
     local mount_sd, _ = tcp_connect(host_ip, port_num, timeout)
     if mount_sd then
-      -- Build MNT RPC call
-      local function u32(n)
-        return string.char(
-          math.floor(n/16777216)%256, math.floor(n/65536)%256,
-          math.floor(n/256)%256, n%256)
-      end
-      local path_xdr  = u32(#target_export) .. target_export
+      local path_xdr  = u32_be(#target_export) .. target_export
       local pad       = (4 - #target_export % 4) % 4
       path_xdr        = path_xdr .. string.rep("\x00", pad)
 
       local xid       = math.random(1, 65535)
-      local rpc_call  = u32(xid) .. u32(0) .. u32(2)
-        .. u32(PROG_MOUNTD) .. u32(VERS_MOUNTD) .. u32(PROC_MNT)
-        .. u32(0) .. u32(0) .. u32(0) .. u32(0)
+      local rpc_call  = u32_be(xid) .. u32_be(0) .. u32_be(2)
+        .. u32_be(PROG_MOUNTD) .. u32_be(VERS_MOUNTD) .. u32_be(PROC_MNT)
+        .. u32_be(0) .. u32_be(0) .. u32_be(0) .. u32_be(0)
         .. path_xdr
       local len = #rpc_call
       local rm  = string.char(
@@ -8288,19 +8199,6 @@ end)
 -- =============================================================================
 
 end  -- scope block
--- =============================================================================
--- reko.nse  PART 4 of 4
--- Day 4: RDP + VNC + SIP + AJP + POP3 + IMAP + Java RMI + ident + IRC + Telnet + action()
--- Lines 8191-9730 of the complete reko.nse file
---
--- ASSEMBLY INSTRUCTIONS:
---   Combine all 4 parts in order to form reko.nse:
---   cat reko_part1.lua reko_part2.lua reko_part3.lua reko_part4.lua > reko.nse
---   sudo cp reko.nse /usr/share/nmap/scripts/
---   sudo nmap --script-updatedb
--- =============================================================================
-
-
 
 -- ── Day 8 modules: RDP + VNC + SIP + AJP + POP3 + IMAP + Java RMI + ident ────────────────
 do  -- scope block: keeps locals under Lua 5.1's 200-variable limit
@@ -9400,7 +9298,7 @@ end)
 -- =============================================================================
 -- END OF DAY 8 — ALL MODULES COMPLETE
 -- =============================================================================
--- Total modules registered: 25 services across 8 build days
+-- Total modules registered: 29 services across 8 build days
 --
 -- Complete module list:
 --   Day 2: ftp, ssh
@@ -9410,41 +9308,6 @@ end)
 --   Day 6: ldap, snmp, ntp, rpc
 --   Day 7: mssql, mysql, postgresql, oracle_tns, nfs
 --   Day 8: rdp, vnc, sip, ajp, pop3, imap, java_rmi, ident
---
--- =============================================================================
--- FINAL ASSEMBLY GUIDE — HOW TO BUILD reko.nse
--- =============================================================================
---
--- STEP 1: Create reko.nse by combining all files IN ORDER:
---
---   On Linux/Mac:
---   cat reko_day1_skeleton.lua \
---       reko_day2_ftp_ssh.lua \
---       reko_day3_smtp_dns.lua \
---       reko_day4_http_https.lua \
---       reko_day5_smb_kerberos_netbios.lua \
---       reko_day6_ldap_snmp_ntp_rpc.lua \
---       reko_day7_databases_nfs.lua \
---       reko_day8_final_modules.lua \
---       > reko_combined.lua
---
--- STEP 2: Move action() to the END of the file:
---   - Open reko_combined.lua in any editor
---   - Find the action() function (it is at the end of the Day 1 block)
---   - CUT the entire action() block (from "action = function(host, port)"
---     to the closing "end")
---   - PASTE it at the very bottom of reko_combined.lua
---   - Save as reko.nse
---
--- STEP 3: Copy to Nmap scripts directory:
---   sudo cp reko.nse /usr/share/nmap/scripts/
---   sudo nmap --script-updatedb
---
--- STEP 4: Verify syntax:
---   nmap --script-linting reko.nse
---
--- STEP 5: Run your first scan:
---   nmap -sV --script reko.nse <target>
 --
 -- =============================================================================
 -- USAGE REFERENCE
@@ -9657,7 +9520,7 @@ register_module("telnet", function(ctx)
   sock_close(sd)
 
   -- Strip IAC sequences (0xFF followed by 2 bytes) and control chars
-  local banner = raw_banner:gsub("ÿ..", ""):gsub("[%c]", " "):match("^%s*(.-)%s*$") or ""
+  local banner = raw_banner:gsub(string.char(0xFF) .. "..", ""):gsub("[%c]", " "):match("^%s*(.-)%s*$") or ""
 
   -- Always flag telnet as HIGH - it's cleartext by definition
   ctx:add_finding(
@@ -9701,7 +9564,7 @@ register_module("telnet", function(ctx)
       if not st then break end
       login_banner = login_banner .. ch
       -- Look for login: or Username: prompt
-      local clean = login_banner:gsub("ÿ..", "")
+      local clean = login_banner:gsub(string.char(0xFF) .. "..", "")
       if clean:lower():find("login:") or clean:lower():find("username:") then
         break
       end
@@ -9735,7 +9598,7 @@ register_module("telnet", function(ctx)
     sock_close(csd)
 
     -- Check for shell prompt: $, #, %, > after stripping control chars
-    local clean_resp = shell_resp:gsub("ÿ..", ""):gsub("[%z- 8	-]", "")
+    local clean_resp = shell_resp:gsub(string.char(0xFF) .. "..", ""):gsub("[%z\1-\8\9-\31]", "")
     local has_shell = clean_resp:match("[#$%%>]%s*$") or
                       clean_resp:lower():find("last login") or
                       clean_resp:lower():find("welcome")
@@ -9823,7 +9686,7 @@ end
 --   ✓ NSE metadata (description, author, license, categories)
 --   ✓ Library imports
 --   ✓ All constants (aggression levels, priorities, weights, port map)
---   ✓ portrule  – fires on all 25+ covered ports
+--   ✓ portrule  – fires on all 29 covered service ports
 --   ✓ init_context()  – full argument parsing + context construction
 --   ✓ Logging helpers  (log_error / log_warn / log_info)
 --   ✓ new_finding()  – canonical schema + scoring + priority bucketing

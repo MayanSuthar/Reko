@@ -1,6 +1,6 @@
 # Reko Module Reference
 
-> *Complete documentation for all 29 service modules.*
+> *Complete documentation for all 28 service modules.*
 
 Every module follows the same pattern:
 - **Passive checks** run at `reko.aggression=0` (default) — safe for any environment
